@@ -9,44 +9,55 @@ import { useEffect, useRef, useState } from "react";
 import type { ExerciseSolution } from "@/types/exercise";
 
 type RecentSolution = { id: string; subject: string; title: string; createdAt: string; solution: ExerciseSolution };
-const MAX_FILE_SIZE = 8 * 1024 * 1024;
-const MAX_REQUEST_IMAGE_SIZE = 4 * 1024 * 1024;
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_IMAGE_DIMENSION = 2200;
+const MAX_FILE_SIZE = 20 * 1024 * 1024;
+const MAX_REQUEST_IMAGE_SIZE = 2 * 1024 * 1024;
+const SUPPORTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_IMAGE_DIMENSION = 1600;
 
 async function optimizeImage(file: File): Promise<File> {
-  const bitmap = await createImageBitmap(file);
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("No se pudo abrir esta imagen en el navegador. Prueba a convertirla a JPG o PNG.");
+  }
+
   try {
     const longestSide = Math.max(bitmap.width, bitmap.height);
-    if (file.size <= MAX_REQUEST_IMAGE_SIZE && longestSide <= MAX_IMAGE_DIMENSION) return file;
+    const outputType = SUPPORTED_IMAGE_TYPES.has(file.type) ? file.type : "image/jpeg";
+    const canKeepOriginal = outputType === file.type;
+    if (canKeepOriginal && file.size <= MAX_REQUEST_IMAGE_SIZE && longestSide <= MAX_IMAGE_DIMENSION) {
+      return file;
+    }
 
     const canvas = document.createElement("canvas");
     const context = canvas.getContext("2d");
     if (!context) {
-      if (file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
+      if (canKeepOriginal && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
       throw new Error("No se pudo preparar la imagen. Inténtalo con otra foto.");
     }
 
     let scale = Math.min(1, MAX_IMAGE_DIMENSION / longestSide);
-    for (let resizeAttempt = 0; resizeAttempt < 4; resizeAttempt += 1) {
+    for (let resizeAttempt = 0; resizeAttempt < 5; resizeAttempt += 1) {
       canvas.width = Math.round(bitmap.width * scale);
       canvas.height = Math.round(bitmap.height * scale);
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
 
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, outputType, 0.88));
       if (!blob) {
-        if (file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
+        if (canKeepOriginal && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
         throw new Error("No se pudo preparar la imagen. Inténtalo con otra foto.");
       }
       if (blob.size <= MAX_REQUEST_IMAGE_SIZE) {
-        if (blob.size >= file.size && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
-        return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.webp`, { type: "image/webp" });
+        if (canKeepOriginal && blob.size >= file.size && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
+        const name = outputType === file.type ? file.name : `${file.name.replace(/\.[^.]+$/, "")}.jpg`;
+        return new File([blob], name, { type: outputType });
       }
 
       scale *= Math.min(0.85, Math.sqrt(MAX_REQUEST_IMAGE_SIZE / blob.size) * 0.9);
     }
 
-    if (file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
+    if (canKeepOriginal && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
     throw new Error("No se pudo reducir la imagen lo suficiente. Prueba con una foto más pequeña.");
   } finally {
     bitmap.close();
@@ -72,10 +83,10 @@ export default function Home() {
     if (!file) return;
     setError("");
     setSolution(null);
-    if (!ACCEPTED_TYPES.includes(file.type)) {
+    if (!file.type.startsWith("image/") && !/\.(avif|bmp|gif|heic|heif|jpe?g|png|svg|tiff?|webp)$/i.test(file.name)) {
       setImage(null);
       setPreviewUrl("");
-      setError("Usa una imagen JPG, PNG o WebP.");
+      setError("Selecciona un archivo de imagen.");
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
@@ -95,7 +106,14 @@ export default function Home() {
     try {
       const body = new FormData();
       body.append("image", await optimizeImage(image));
-      const response = await fetch("/api/solve", { method: "POST", body });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 85_000);
+      let response: Response;
+      try {
+        response = await fetch("/api/solve", { method: "POST", body, signal: controller.signal });
+      } finally {
+        clearTimeout(timeoutId);
+      }
       const payload = await response.json().catch(() => null) as { error?: string; solution?: ExerciseSolution } | null;
       if (!response.ok) {
         throw new Error(payload?.error ?? `El servidor respondió con HTTP ${response.status}. Revisa los registros de Vercel.`);
@@ -111,7 +129,11 @@ export default function Home() {
         createdAt: new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit" }).format(new Date()),
       }, ...items].slice(0, 6));
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Ocurrió un error inesperado. Inténtalo de nuevo.");
+      setError(
+        caught instanceof DOMException && caught.name === "AbortError"
+          ? "La resolución tardó más de lo esperado y se canceló. Inténtalo de nuevo."
+          : caught instanceof Error ? caught.message : "Ocurrió un error inesperado. Inténtalo de nuevo.",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -183,7 +205,7 @@ export default function Home() {
                   ref={uploadInput}
                   className="visually-hidden"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   onChange={(event) => chooseImage(event.target.files?.[0])}
                   aria-hidden="true"
                   tabIndex={-1}
@@ -192,7 +214,7 @@ export default function Home() {
                   ref={cameraInput}
                   className="visually-hidden"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/*"
                   capture="environment"
                   onChange={(event) => chooseImage(event.target.files?.[0])}
                   aria-hidden="true"
@@ -219,7 +241,7 @@ export default function Home() {
                         <span>Elegir imagen</span>
                       </button>
                     </div>
-                    <p className="file-note">JPG, PNG o WebP · máximo 8 MB</p>
+                    <p className="file-note">Cualquier formato de imagen · máximo 20 MB</p>
                   </div>
                 )}
                 {isLoading && (

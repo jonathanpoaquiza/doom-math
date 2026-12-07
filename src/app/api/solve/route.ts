@@ -6,11 +6,19 @@ import { ExerciseSolutionSchema } from "@/types/exercise";
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-export const maxDuration = 60;
+export const maxDuration = 90;
 
 function getProviderStatus(error: unknown): number | undefined {
   if (typeof error !== "object" || error === null || !("status" in error)) return undefined;
   return typeof error.status === "number" ? error.status : undefined;
+}
+
+function getSafeProviderError(error: unknown, apiKey: string): string {
+  const message = error instanceof Error ? error.message : "Unknown provider error";
+  return message
+    .replaceAll(apiKey, "[REDACTED]")
+    .replace(/[A-Za-z0-9+/]{300,}={0,2}/g, "[REDACTED_DATA]")
+    .slice(0, 1000);
 }
 
 const responseSchema = {
@@ -87,9 +95,18 @@ export async function POST(request: Request) {
 
   try {
     const imageBase64 = Buffer.from(await image.arrayBuffer()).toString("base64");
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        timeout: 80_000,
+        retryOptions: { attempts: 1 },
+      },
+    });
+    const model = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
+    const usesGemini3 = model.startsWith("gemini-3");
+    const usesGemini25 = model.startsWith("gemini-2.5");
     const requestOptions = {
-      model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
+      model,
       contents: [
         {
           role: "user",
@@ -102,24 +119,15 @@ export async function POST(request: Request) {
       config: {
         responseMimeType: "application/json",
         responseSchema,
-        temperature: 0.2,
-        maxOutputTokens: 1200,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+        maxOutputTokens: 800,
+        ...(usesGemini3
+          ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+          : usesGemini25
+            ? { temperature: 0.2, thinkingConfig: { thinkingBudget: 0 } }
+            : { temperature: 0.2 }),
       },
     };
-    let response: Awaited<ReturnType<typeof ai.models.generateContent>>;
-    let attempt = 0;
-    while (true) {
-      try {
-        response = await ai.models.generateContent(requestOptions);
-        break;
-      } catch (error) {
-        const status = getProviderStatus(error);
-        if (![429, 500, 503].includes(status ?? 0) || attempt >= 1) throw error;
-        attempt += 1;
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      }
-    }
+    const response = await ai.models.generateContent(requestOptions);
 
     if (!response.text) {
       return NextResponse.json({ error: "No se pudo leer la solución. Prueba con otra foto." }, { status: 502 });
@@ -140,7 +148,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ solution: validated.data });
   } catch (error) {
     const status = getProviderStatus(error);
-    console.error("Exercise solve request failed with provider status:", status ?? "unknown");
+    console.error("Exercise solve request failed:", {
+      status: status ?? "unknown",
+      providerError: getSafeProviderError(error, apiKey),
+    });
     if (status === 429 || status === 503) {
       return NextResponse.json(
         { error: "El servicio está ocupado ahora mismo. Espera unos segundos y vuelve a intentarlo." },
@@ -157,6 +168,18 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "El servicio de resolución no está disponible. Revisa la configuración del servidor." },
         { status: 502 },
+      );
+    }
+    if (status === 400) {
+      return NextResponse.json(
+        { error: "Gemini rechazó la solicitud. Revisa que GEMINI_MODEL esté disponible y admita imágenes." },
+        { status: 502 },
+      );
+    }
+    if (status === 504) {
+      return NextResponse.json(
+        { error: "Gemini tardó demasiado en responder. Inténtalo de nuevo en unos segundos." },
+        { status: 504 },
       );
     }
     return NextResponse.json({ error: "No se pudo conectar con el servicio de resolución. Inténtalo de nuevo en un momento." }, { status: 502 });
