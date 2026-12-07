@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DooMath | Entiende cada ejercicio",
+  title: "DooMath",
   description: "Sube una foto y aprende a resolver ejercicios paso a paso con DooMath.",
 };
 

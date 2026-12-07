@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import { NextResponse } from "next/server";
 import { SOLVER_INSTRUCTIONS } from "@/lib/prompts";
 import { ExerciseSolutionSchema } from "@/types/exercise";
@@ -6,7 +6,6 @@ import { ExerciseSolutionSchema } from "@/types/exercise";
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
-export const runtime = "nodejs";
 export const maxDuration = 60;
 
 function getProviderStatus(error: unknown): number | undefined {
@@ -105,7 +104,7 @@ export async function POST(request: Request) {
         responseSchema,
         temperature: 0.2,
         maxOutputTokens: 1200,
-        thinkingConfig: { thinkingLevel: "minimal" },
+        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
       },
     };
     let response: Awaited<ReturnType<typeof ai.models.generateContent>>;

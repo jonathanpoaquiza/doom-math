@@ -170,12 +170,6 @@ export default function Home() {
           </section>
         ) : (
           <section className="content-wrap">
-            <div className="page-heading">
-              <span className="page-kicker"><Sparkles size={14} />Tutor de estudio con IA</span>
-              <h1>Entiende cómo resolverlo<span className="heading-period">.</span></h1>
-              <p>Una foto del ejercicio y una explicación clara, paso a paso.</p>
-            </div>
-
             <section className="solver-column" aria-label="Resolver ejercicio">
               <div className="section-title-row">
                 <div>
