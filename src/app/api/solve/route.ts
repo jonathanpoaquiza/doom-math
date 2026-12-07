@@ -6,6 +6,9 @@ import { ExerciseSolutionSchema } from "@/types/exercise";
 const MAX_IMAGE_SIZE = 8 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 function getProviderStatus(error: unknown): number | undefined {
   if (typeof error !== "object" || error === null || !("status" in error)) return undefined;
   return typeof error.status === "number" ? error.status : undefined;
@@ -55,7 +58,7 @@ export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(
-      { error: "La aplicación aún no está configurada para resolver ejercicios." },
+      { error: "Falta GEMINI_API_KEY en las variables de entorno del servidor. En Vercel, configúrala para Production y vuelve a desplegar." },
       { status: 503 },
     );
   }
@@ -101,7 +104,8 @@ export async function POST(request: Request) {
         responseMimeType: "application/json",
         responseSchema,
         temperature: 0.2,
-        maxOutputTokens: 1600,
+        maxOutputTokens: 1200,
+        thinkingConfig: { thinkingLevel: "minimal" },
       },
     };
     let response: Awaited<ReturnType<typeof ai.models.generateContent>>;

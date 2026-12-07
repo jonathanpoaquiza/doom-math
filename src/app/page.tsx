@@ -10,33 +10,47 @@ import type { ExerciseSolution } from "@/types/exercise";
 
 type RecentSolution = { id: string; subject: string; title: string; createdAt: string; solution: ExerciseSolution };
 const MAX_FILE_SIZE = 8 * 1024 * 1024;
+const MAX_REQUEST_IMAGE_SIZE = 4 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_DIMENSION = 2200;
-const COMPRESS_THRESHOLD = 1.5 * 1024 * 1024;
 
 async function optimizeImage(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file);
-  const longestSide = Math.max(bitmap.width, bitmap.height);
-  if (file.size <= COMPRESS_THRESHOLD && longestSide <= MAX_IMAGE_DIMENSION) {
-    bitmap.close();
-    return file;
-  }
+  try {
+    const longestSide = Math.max(bitmap.width, bitmap.height);
+    if (file.size <= MAX_REQUEST_IMAGE_SIZE && longestSide <= MAX_IMAGE_DIMENSION) return file;
 
-  const scale = Math.min(1, MAX_IMAGE_DIMENSION / longestSide);
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const context = canvas.getContext("2d");
-  if (!context) {
-    bitmap.close();
-    return file;
-  }
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) {
+      if (file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
+      throw new Error("No se pudo preparar la imagen. Inténtalo con otra foto.");
+    }
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
-  if (!blob || blob.size >= file.size || blob.size > MAX_FILE_SIZE) return file;
-  return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.webp`, { type: "image/webp" });
+    let scale = Math.min(1, MAX_IMAGE_DIMENSION / longestSide);
+    for (let resizeAttempt = 0; resizeAttempt < 4; resizeAttempt += 1) {
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+      if (!blob) {
+        if (file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
+        throw new Error("No se pudo preparar la imagen. Inténtalo con otra foto.");
+      }
+      if (blob.size <= MAX_REQUEST_IMAGE_SIZE) {
+        if (blob.size >= file.size && file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
+        return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.webp`, { type: "image/webp" });
+      }
+
+      scale *= Math.min(0.85, Math.sqrt(MAX_REQUEST_IMAGE_SIZE / blob.size) * 0.9);
+    }
+
+    if (file.size <= MAX_REQUEST_IMAGE_SIZE) return file;
+    throw new Error("No se pudo reducir la imagen lo suficiente. Prueba con una foto más pequeña.");
+  } finally {
+    bitmap.close();
+  }
 }
 
 export default function Home() {
@@ -82,9 +96,12 @@ export default function Home() {
       const body = new FormData();
       body.append("image", await optimizeImage(image));
       const response = await fetch("/api/solve", { method: "POST", body });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error ?? "No se pudo analizar la imagen.");
-      const nextSolution = payload.solution as ExerciseSolution;
+      const payload = await response.json().catch(() => null) as { error?: string; solution?: ExerciseSolution } | null;
+      if (!response.ok) {
+        throw new Error(payload?.error ?? `El servidor respondió con HTTP ${response.status}. Revisa los registros de Vercel.`);
+      }
+      if (!payload?.solution) throw new Error("El servidor no devolvió una solución válida. Inténtalo de nuevo.");
+      const nextSolution = payload.solution;
       setSolution(nextSolution);
       setRecent((items) => [{
         id: crypto.randomUUID(),
@@ -154,13 +171,17 @@ export default function Home() {
         ) : (
           <section className="content-wrap">
             <div className="page-heading">
-              <h1>Resuelve tu ejercicio</h1>
-              <p>Sube una foto y aprende paso a paso.</p>
+              <span className="page-kicker"><Sparkles size={14} />Tutor de estudio con IA</span>
+              <h1>Entiende cómo resolverlo<span className="heading-period">.</span></h1>
+              <p>Una foto del ejercicio y una explicación clara, paso a paso.</p>
             </div>
 
-            <section className="solver-column" aria-label="Subir ejercicio">
+            <section className="solver-column" aria-label="Resolver ejercicio">
               <div className="section-title-row">
-                <h2>{image ? "Tu imagen" : "Elige cómo empezar"}</h2>
+                <div>
+                  <h2>{image ? "Imagen del ejercicio" : "Añade tu ejercicio"}</h2>
+                  {!image && <p>Elige una foto desde tu dispositivo o toma una ahora.</p>}
+                </div>
                 {image && <button className="text-button" onClick={startOver}><X size={15} />Quitar imagen</button>}
               </div>
               <div className={`upload-panel ${image ? "has-image" : ""}`}>
@@ -217,7 +238,9 @@ export default function Home() {
               {error && <div className="error-message" role="alert"><CircleHelp size={17} /><span>{error}</span></div>}
               {image && !solution && (
                 <button className="solve-button" onClick={solveExercise} disabled={isLoading}>
-                  <Sparkles size={18} />{isLoading ? "Analizando ejercicio…" : "Resolver ejercicio"}
+                  {isLoading ? <LoaderCircle className="spin" size={17} /> : <Sparkles size={17} />}
+                  {isLoading ? "Analizando tu ejercicio…" : "Explicar ejercicio"}
+                  {!isLoading && <ChevronRight size={17} />}
                 </button>
               )}
               {solution && (
