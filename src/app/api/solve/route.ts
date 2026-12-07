@@ -101,6 +101,7 @@ export async function POST(request: Request) {
         responseMimeType: "application/json",
         responseSchema,
         temperature: 0.2,
+        maxOutputTokens: 1600,
       },
     };
     let response: Awaited<ReturnType<typeof ai.models.generateContent>>;
@@ -111,9 +112,9 @@ export async function POST(request: Request) {
         break;
       } catch (error) {
         const status = getProviderStatus(error);
-        if (![429, 500, 503].includes(status ?? 0) || attempt >= 2) throw error;
+        if (![429, 500, 503].includes(status ?? 0) || attempt >= 1) throw error;
         attempt += 1;
-        await new Promise((resolve) => setTimeout(resolve, attempt * 800));
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
     }
 
