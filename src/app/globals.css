@@ -224,6 +224,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
   .history-copy strong { max-width: 190px; }
   .solution-panel { padding: 15px; }
   .solution-header { flex-direction: column; }
+  .math-text { overflow-wrap: break-word; white-space: pre-line; word-break: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
