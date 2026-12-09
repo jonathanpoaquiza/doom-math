@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { MathContent } from "@/components/math-content";
 import type { ExerciseSolution } from "@/types/exercise";
 
 type RecentSolution = { id: string; subject: string; title: string; createdAt: string; solution: ExerciseSolution };
@@ -264,17 +265,17 @@ export default function Home() {
                   <div className="solution-header">
                     <div>
                       <p className="eyebrow">EJERCICIO IDENTIFICADO</p>
-                      <h2>{solution.subject}<span className="subject-separator">/</span>{solution.topic}</h2>
+                      <h2><MathContent text={solution.subject.replace(/^#{1,6}\s*/, "")} /><span className="subject-separator">/</span><MathContent text={solution.topic.replace(/^#{1,6}\s*/, "")} /></h2>
                     </div>
                     <span className={`confidence-badge confidence-${solution.confidence}`}>
                       {solution.confidence === "high" ? "Alta confianza" : solution.confidence === "medium" ? "Confianza media" : "Revisar imagen"}
                     </span>
                   </div>
-                  <div className="recognized-box"><span className="mini-label">ENUNCIADO</span><p>{solution.recognized_exercise}</p></div>
+                  <div className="recognized-box"><span className="mini-label">ENUNCIADO</span><div className="recognized-content"><MathContent text={solution.recognized_exercise} /></div></div>
                   {solution.given_data.length > 0 && (
                     <div className="given-data">
                       <span className="mini-label">DATOS</span>
-                      <div>{solution.given_data.map((datum, index) => <span className="data-chip" key={`${datum}-${index}`}>{datum}</span>)}</div>
+                      <div>{solution.given_data.map((datum, index) => <span className="data-chip" key={`${datum}-${index}`}><MathContent text={datum} /></span>)}</div>
                     </div>
                   )}
                   <div className="steps-heading"><span className="mini-label">PROCEDIMIENTO</span><span>{solution.steps.length} pasos</span></div>
@@ -283,23 +284,23 @@ export default function Home() {
                       <li className="step-row" key={`${step.title}-${index}`}>
                         <span className="step-number">{String(index + 1).padStart(2, "0")}</span>
                         <div className="step-content">
-                          <h3>{step.title}</h3>
-                          <p>{step.explanation}</p>
-                          {step.formula && <div className="formula-line">{step.formula}</div>}
-                          {step.result && <p className="step-result">{step.result}</p>}
+                          <h3><MathContent text={step.title} /></h3>
+                          <div className="step-explanation"><MathContent text={step.explanation} /></div>
+                          {step.formula && <div className="formula-line"><MathContent text={step.formula} display /></div>}
+                          {step.result && <div className="step-result"><MathContent text={step.result} /></div>}
                         </div>
                       </li>
                     ))}
                   </ol>
                   <div className="answer-box">
                     <div className="answer-title"><span className="answer-check"><Check size={16} /></span><span>RESPUESTA</span></div>
-                    <p>{solution.final_answer}</p>
-                    {solution.verification && <div className="verification-line"><strong>Comprobación</strong><span>{solution.verification}</span></div>}
+                    <div className="answer-content"><MathContent text={solution.final_answer} /></div>
+                    {solution.verification && <div className="verification-line"><strong>Comprobación</strong><div><MathContent text={solution.verification} /></div></div>}
                   </div>
                   {solution.needs_clarification && (
                     <div className="clarification-box">
                       <CircleHelp size={18} />
-                      <div><strong>Necesitamos aclarar algo</strong><p>{solution.clarification_message || "Algunos detalles de la imagen no se distinguen con seguridad. Prueba con una foto más nítida."}</p></div>
+                      <div><strong>Necesitamos aclarar algo</strong><div className="clarification-content"><MathContent text={solution.clarification_message || "Algunos detalles de la imagen no se distinguen con seguridad. Prueba con una foto más nítida."} /></div></div>
                     </div>
                   )}
                 </div>
