@@ -119,7 +119,7 @@ export async function POST(request: Request) {
       config: {
         responseMimeType: "application/json",
         responseSchema,
-        maxOutputTokens: 800,
+        maxOutputTokens: 1800,
         ...(usesGemini3
           ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
           : usesGemini25
@@ -131,6 +131,9 @@ export async function POST(request: Request) {
 
     if (!response.text) {
       return NextResponse.json({ error: "No se pudo leer la solución. Prueba con otra foto." }, { status: 502 });
+    }
+    if (response.candidates?.[0]?.finishReason === "MAX_TOKENS") {
+      return NextResponse.json({ error: "La explicación excedió el límite de respuesta. Inténtalo de nuevo con una foto más clara o un ejercicio más enfocado." }, { status: 502 });
     }
 
     let parsed: unknown;
