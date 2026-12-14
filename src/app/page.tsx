@@ -227,7 +227,7 @@ export default function Home() {
     <div className="app-shell">
       <header className="app-header">
         <a className="brand" href="#inicio">
-          <Image className="brand-logo" src="/ESPE.png" alt="" width={52} height={52} />
+          <Image className="brand-logo" src="/ESPE.png" alt="" width={700} height={350} sizes="(max-width: 460px) 176px, 224px" />
           <span className="brand-name">DooMath<span>.</span></span>
         </a>
         {recent.length > 0 && (
@@ -299,7 +299,6 @@ export default function Home() {
               </div>
               <div className="section-title-row">
                 <div>
-                  <h2>{inputMode === "text" ? "Escribe el enunciado" : image ? "Imagen del ejercicio" : "Añade una foto"}</h2>
                   {inputMode === "image" && !image && <p>Elige una imagen de tu dispositivo o toma una foto.</p>}
                 </div>
                 {inputMode === "image" && image && <button className="text-button" onClick={startOver}><X size={15} />Quitar imagen</button>}

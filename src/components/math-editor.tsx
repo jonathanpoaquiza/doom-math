@@ -65,7 +65,7 @@ export const MathEditor = forwardRef<MathEditorHandle, MathEditorProps>(
         field.classList.add("math-editor-field");
         field.id = "exercise-text";
         field.setAttribute("aria-label", "Enunciado matemático");
-        field.setAttribute("placeholder", "\\text{Escribe tu ejercicio matemático...}");
+        field.setAttribute("placeholder", "\\text{ }");
         field.defaultMode = "math";
         field.smartMode = true;
         field.smartFence = true;
