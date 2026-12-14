@@ -271,8 +271,7 @@ export default function Home() {
         ) : (
           <section className="content-wrap">
             <div className="page-heading">
-              <span className="page-kicker"><Sparkles size={14} /> TU ESPACIO DE ESTUDIO</span>
-              <p>Sube una foto o escribe el ejercicio. Te ayudamos a entender cómo resolverlo.</p>
+              <span className="page-kicker">SOLUCIONADOR MATEMÁTICO</span>
             </div>
             <section className="solver-column" aria-label="Resolver ejercicio">
               <div className="input-mode-tabs" role="tablist" aria-label="Forma de ingresar el ejercicio">
@@ -299,7 +298,6 @@ export default function Home() {
               </div>
               <div className="section-title-row">
                 <div>
-                  {inputMode === "image" && !image && <p>Elige una imagen de tu dispositivo o toma una foto.</p>}
                 </div>
                 {inputMode === "image" && image && <button className="text-button" onClick={startOver}><X size={15} />Quitar imagen</button>}
               </div>
