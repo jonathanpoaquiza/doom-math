@@ -292,6 +292,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
 .keypad-tool-button { display: inline-flex; min-height: 28px; align-items: center; gap: 4px; padding: 0 7px; border: 0; border-radius: 5px; background: transparent; color: #788579; cursor: pointer; font-size: 10px; }
 .keypad-tool-button:hover { background: #e8eee5; color: #3c5740; }
 .keypad { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.keypad-basic { width: min(560px, 100%); grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .keypad-key { min-height: 43px; font-size: 13px; }
 .keypad-key[title*="arcsin"], .keypad-key[title*="arccos"], .keypad-key[title*="arctan"], .keypad-key[title*="floor"], .keypad-key[title*="log_"], .keypad-key[title*="∑"] { font-size: 11px; }
 .solve-button { height: 50px; border-radius: 9px; }
@@ -324,6 +325,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
   .keypad-panel { margin-inline: -2px; padding: 9px; }
   .keypad-category { padding: 0 9px; }
   .keypad { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .keypad-basic { width: 100%; }
   .keypad-key { min-height: 40px; }
   .graph-card { padding: 12px 10px 9px; }
 }

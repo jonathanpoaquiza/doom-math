@@ -26,10 +26,12 @@ const KEYPAD_CATEGORIES: { id: KeypadCategory; label: string; description: strin
 ];
 const KEYPAD_KEYS: Record<KeypadCategory, KeypadKey[]> = {
   basic: [
-    { label: "7", value: "7" }, { label: "8", value: "8" }, { label: "9", value: "9" }, { label: "÷", value: "\\div" }, { label: "(", value: "(" }, { label: ")", value: ")" },
-    { label: "4", value: "4" }, { label: "5", value: "5" }, { label: "6", value: "6" }, { label: "×", value: "\\times" }, { label: "x", value: "x" }, { label: "y", value: "y" },
-    { label: "1", value: "1" }, { label: "2", value: "2" }, { label: "3", value: "3" }, { label: "−", value: "-" }, { label: "x²", value: "^{2}" }, { label: "xⁿ", value: "^{\\placeholder{}}" },
-    { label: "0", value: "0" }, { label: ".", value: "." }, { label: "=", value: "=" }, { label: "√", value: "\\sqrt{\\placeholder{}}" }, { label: "a/b", value: "\\frac{\\placeholder{}}{\\placeholder{}}" }, { label: ",", value: ", " },
+    { label: "7", value: "7" }, { label: "8", value: "8" }, { label: "9", value: "9" }, { label: "÷", value: "\\div" },
+    { label: "4", value: "4" }, { label: "5", value: "5" }, { label: "6", value: "6" }, { label: "×", value: "\\times" },
+    { label: "1", value: "1" }, { label: "2", value: "2" }, { label: "3", value: "3" }, { label: "−", value: "-" },
+    { label: "0", value: "0" }, { label: ".", value: "." }, { label: "=", value: "=" }, { label: "+", value: "+" },
+    { label: "(", value: "(" }, { label: ")", value: ")" }, { label: "x", value: "x" }, { label: "y", value: "y" },
+    { label: "x²", value: "^{2}" }, { label: "xⁿ", value: "^{\\placeholder{}}" }, { label: "√", value: "\\sqrt{\\placeholder{}}" }, { label: "a/b", value: "\\frac{\\placeholder{}}{\\placeholder{}}" },
   ],
   functions: [
     { label: "sin", value: "\\sin\\left(\\placeholder{}\\right)" }, { label: "cos", value: "\\cos\\left(\\placeholder{}\\right)" }, { label: "tan", value: "\\tan\\left(\\placeholder{}\\right)" },
@@ -47,9 +49,15 @@ const KEYPAD_KEYS: Record<KeypadCategory, KeypadKey[]> = {
     { label: "Σ sumatoria", value: "\\sum_{i=1}^{n}\\placeholder{}" }, { label: "dy/dx", value: "\\frac{dy}{dx}" },
   ],
   symbols: [
-    { label: "π", value: "\\pi" }, { label: "e", value: "e" }, { label: "∞", value: "\\infty" }, { label: "θ", value: "\\theta" },
-    { label: "Δ", value: "\\Delta" }, { label: "±", value: "\\pm" }, { label: "≤", value: "\\le" }, { label: "≥", value: "\\ge" },
-    { label: "≠", value: "\\ne" }, { label: "→", value: "\\to" }, { label: "[ ]", value: "\\left[\\placeholder{}\\right]" }, { label: "| |", value: "\\left|\\placeholder{}\\right|" },
+    { label: "+", value: "+" }, { label: "−", value: "-" }, { label: "×", value: "\\times" }, { label: "÷", value: "\\div" }, { label: "=", value: "=" }, { label: "≈", value: "\\approx" },
+    { label: "≡", value: "\\equiv" }, { label: "∝", value: "\\propto" }, { label: "±", value: "\\pm" }, { label: "≤", value: "\\le" }, { label: "≥", value: "\\ge" }, { label: "≠", value: "\\ne" },
+    { label: "<", value: "<" }, { label: ">", value: ">" }, { label: "%", value: "\\%" }, { label: "°", value: "^{\\circ}" }, { label: "!", value: "!" }, { label: "∞", value: "\\infty" },
+    { label: "π", value: "\\pi" }, { label: "e", value: "e" }, { label: "i", value: "i" }, { label: "θ", value: "\\theta" }, { label: "Δ", value: "\\Delta" }, { label: "∇", value: "\\nabla" },
+    { label: "α", value: "\\alpha" }, { label: "β", value: "\\beta" }, { label: "γ", value: "\\gamma" }, { label: "λ", value: "\\lambda" }, { label: "μ", value: "\\mu" }, { label: "σ", value: "\\sigma" },
+    { label: "ω", value: "\\omega" }, { label: "Ω", value: "\\Omega" }, { label: "→", value: "\\to" }, { label: "←", value: "\\leftarrow" }, { label: "↔", value: "\\leftrightarrow" }, { label: "∂", value: "\\partial" },
+    { label: "∈", value: "\\in" }, { label: "∉", value: "\\notin" }, { label: "⊂", value: "\\subset" }, { label: "⊆", value: "\\subseteq" }, { label: "∪", value: "\\cup" }, { label: "∩", value: "\\cap" },
+    { label: "∅", value: "\\emptyset" }, { label: "∀", value: "\\forall" }, { label: "∃", value: "\\exists" }, { label: "∑", value: "\\sum" }, { label: "∏", value: "\\prod" }, { label: "∴", value: "\\therefore" },
+    { label: "( )", value: "\\left(\\placeholder{}\\right)" }, { label: "[ ]", value: "\\left[\\placeholder{}\\right]" }, { label: "{ }", value: "\\left\\{\\placeholder{}\\right\\}" }, { label: "| |", value: "\\left|\\placeholder{}\\right|" }, { label: "⟨ ⟩", value: "\\left\\langle\\placeholder{}\\right\\rangle" }, { label: ",", value: ", " },
   ],
 };
 
@@ -389,7 +397,7 @@ export default function Home() {
                         <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.clear()} disabled={!mathEditorReady}>Limpiar</button>
                       </div>
                     </div>
-                    <div className="keypad" id="keypad-panel" role="tabpanel" aria-labelledby={`keypad-tab-${keypadCategory}`}>
+                    <div className={`keypad ${keypadCategory === "basic" ? "keypad-basic" : ""}`} id="keypad-panel" role="tabpanel" aria-labelledby={`keypad-tab-${keypadCategory}`}>
                       {KEYPAD_KEYS[keypadCategory].map((key) => (
                         <button
                           className="keypad-key"
