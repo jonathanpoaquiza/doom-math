@@ -13,6 +13,13 @@ function formatTick(value: number) {
   return Number(value.toPrecision(3)).toString();
 }
 
+function formatGraphExpression(description: string, variable: string) {
+  const trimmed = description.trim();
+  if (!trimmed) return `\\(${variable || "x"}\\)`;
+  if (trimmed.includes("\\(") || trimmed.includes("\\[") || trimmed.includes("$")) return trimmed;
+  return `\\(${trimmed}\\)`;
+}
+
 export function GraphPlot({ graph }: GraphPlotProps) {
   const points = graph.points
     .filter((point) => point.x >= graph.x_min && point.x <= graph.x_max)
@@ -45,17 +52,13 @@ export function GraphPlot({ graph }: GraphPlotProps) {
 
   return (
     <figure className="graph-card">
-      <div className="graph-heading">
-        <div>
-          <span className="mini-label">REPRESENTACIÓN GRÁFICA</span>
+      {graph.description.trim() && (
+        <div className="graph-heading">
           <figcaption>
-            <MathContent text={graph.description || `Gráfica respecto a $${graph.variable || "x"}$`} />
+            <MathContent text={formatGraphExpression(graph.description, graph.variable)} />
           </figcaption>
         </div>
-        <span className="graph-variable">
-          <MathContent text={`\\(${graph.variable || "x"}\\)`} />
-        </span>
-      </div>
+      )}
       <div className="graph-scroll">
         <svg
           className="graph-svg"

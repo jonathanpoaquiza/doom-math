@@ -23,7 +23,6 @@ export const ExerciseSolutionSchema = z.object({
     "Una gráfica requiere un intervalo válido y al menos dos puntos.",
   ),
   final_answer: z.string(),
-  verification: z.string(),
   confidence: z.enum(["high", "medium", "low"]),
   needs_clarification: z.boolean(),
   clarification_message: z.string(),

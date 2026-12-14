@@ -204,9 +204,6 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
 .answer-title { display: flex; align-items: center; gap: 7px; color: #6b8552; font-size: 8px; font-weight: 800; letter-spacing: .8px; }
 .answer-check { display: grid; width: 21px; height: 21px; place-items: center; border-radius: 50%; background: #e0edce; color: #5d7e3e; }
 .answer-content { min-width: 0; max-width: 100%; margin-top: 9px; color: #304834; font-family: Georgia, serif; font-size: 16px; line-height: 1.5; word-spacing: .05em; overflow-wrap: anywhere; }
-.verification-line { display: grid; min-width: 0; gap: 4px; margin-top: 10px; padding-top: 9px; border-top: 1px solid #e4ebdc; }
-.verification-line strong { color: #77876c; font-size: 8px; }
-.verification-line > div { min-width: 0; color: #6f7a6e; font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }
 .clarification-box { display: flex; min-width: 0; gap: 9px; margin-top: 11px; padding: 11px; border: 1px solid #f0d7c5; border-radius: 5px; background: #fff8f1; color: #a0704d; }
 .clarification-box > svg { flex: 0 0 auto; }
 .clarification-box > div { min-width: 0; overflow-wrap: anywhere; }
@@ -297,9 +294,8 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
 .keypad-key[title*="arcsin"], .keypad-key[title*="arccos"], .keypad-key[title*="arctan"], .keypad-key[title*="floor"], .keypad-key[title*="log_"], .keypad-key[title*="∑"] { font-size: 11px; }
 .solve-button { height: 50px; border-radius: 9px; }
 .graph-card { min-width: 0; margin: 16px 0 0; padding: 15px 14px 10px; border: 1px solid #e2e9de; border-radius: 8px; background: #fbfcfa; }
-.graph-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.graph-heading figcaption { margin-top: 5px; color: #48594c; font-size: 12px; font-weight: 650; line-height: 1.5; }
-.graph-variable { display: grid; width: 29px; height: 29px; flex: 0 0 auto; place-items: center; border: 1px solid #e3eadd; border-radius: 50%; background: #f2f6ee; color: #62804f; font-family: Georgia, serif; font-size: 13px; font-style: italic; }
+.graph-heading { display: flex; justify-content: center; margin-bottom: 4px; }
+.graph-heading figcaption { min-width: 0; max-width: 100%; color: #48594c; font-size: 14px; line-height: 1.5; text-align: center; }
 .graph-scroll { width: 100%; overflow-x: auto; margin-top: 8px; }
 .graph-svg { display: block; width: 100%; min-width: 390px; height: auto; }
 .graph-grid { stroke: #e9eee6; stroke-width: 1; }

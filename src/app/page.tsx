@@ -461,7 +461,6 @@ export default function Home() {
                   <div className="answer-box">
                     <div className="answer-title"><span className="answer-check"><Check size={16} /></span><span>RESPUESTA</span></div>
                     <div className="answer-content"><MathContent text={solution.final_answer} /></div>
-                    {solution.verification && <div className="verification-line"><strong>Comprobación</strong><div><MathContent text={solution.verification} /></div></div>}
                   </div>
                   {solution.needs_clarification && (
                     <div className="clarification-box">
