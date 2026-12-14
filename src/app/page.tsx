@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookOpen, Calculator, Camera, Check, ChevronRight, CircleHelp, Clock3, Delete, FileImage,
+  BookOpen, Calculator, Camera, Check, ChevronLeft, ChevronRight, CircleHelp, Clock3, Delete, FileImage,
   ImagePlus, LoaderCircle, Sparkles, X,
 } from "lucide-react";
 import Image from "next/image";
@@ -393,6 +393,8 @@ export default function Home() {
                     <div className="keypad-toolbar">
                       <span>{KEYPAD_CATEGORIES.find((category) => category.id === keypadCategory)?.description}</span>
                       <div>
+                        <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.moveLeft()} aria-label="Mover cursor a la izquierda" title="Mover cursor a la izquierda" disabled={!mathEditorReady}><ChevronLeft size={16} /></button>
+                        <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.moveRight()} aria-label="Mover cursor a la derecha" title="Mover cursor a la derecha" disabled={!mathEditorReady}><ChevronRight size={16} /></button>
                         <button className="keypad-tool-button" type="button" onClick={deleteAtCursor} aria-label="Borrar carácter" disabled={!mathEditorReady}><Delete size={16} />Borrar</button>
                         <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.clear()} disabled={!mathEditorReady}>Limpiar</button>
                       </div>

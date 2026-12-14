@@ -6,6 +6,8 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 export type MathEditorHandle = {
   insert: (latex: string) => void;
   deleteBackward: () => void;
+  moveLeft: () => void;
+  moveRight: () => void;
   clear: () => void;
 };
 
@@ -40,6 +42,18 @@ export const MathEditor = forwardRef<MathEditorHandle, MathEditorProps>(
         if (!field) return;
         field.executeCommand("deleteBackward");
         onChangeRef.current(field.getValue("latex-without-placeholders"));
+      },
+      moveLeft() {
+        const field = fieldRef.current;
+        if (!field) return;
+        field.executeCommand("moveToPreviousChar");
+        field.focus();
+      },
+      moveRight() {
+        const field = fieldRef.current;
+        if (!field) return;
+        field.executeCommand("moveToNextChar");
+        field.focus();
       },
       clear() {
         const field = fieldRef.current;
