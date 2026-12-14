@@ -182,7 +182,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
 .confidence-low { background: #fff0e9; color: #a45f46; }
 .recognized-box { min-width: 0; max-width: 100%; margin-top: 15px; padding: 12px; border-radius: 5px; background: #f7f9f5; }
 .mini-label { color: #8d9a8b; font-size: 8px; font-weight: 750; letter-spacing: .9px; }
-.recognized-content { min-width: 0; margin-top: 7px; color: #48564d; font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
+.recognized-content { min-width: 0; margin-top: 7px; color: #48564d; font-size: 13px; line-height: 1.7; word-spacing: .05em; overflow-wrap: anywhere; }
 .math-text { white-space: pre-wrap; }
 .math-inline { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
 .math-block { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; text-align: center; }
@@ -203,7 +203,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
 .answer-box { min-width: 0; max-width: 100%; margin-top: 15px; padding: 13px; border: 1px solid #dfe9d4; border-radius: 5px; background: #f5f9ef; }
 .answer-title { display: flex; align-items: center; gap: 7px; color: #6b8552; font-size: 8px; font-weight: 800; letter-spacing: .8px; }
 .answer-check { display: grid; width: 21px; height: 21px; place-items: center; border-radius: 50%; background: #e0edce; color: #5d7e3e; }
-.answer-content { min-width: 0; max-width: 100%; margin-top: 9px; color: #304834; font-family: Georgia, serif; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.answer-content { min-width: 0; max-width: 100%; margin-top: 9px; color: #304834; font-family: Georgia, serif; font-size: 16px; line-height: 1.5; word-spacing: .05em; overflow-wrap: anywhere; }
 .verification-line { display: grid; min-width: 0; gap: 4px; margin-top: 10px; padding-top: 9px; border-top: 1px solid #e4ebdc; }
 .verification-line strong { color: #77876c; font-size: 8px; }
 .verification-line > div { min-width: 0; color: #6f7a6e; font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }

@@ -1,4 +1,5 @@
 import type { ExerciseSolution } from "@/types/exercise";
+import { MathContent } from "@/components/math-content";
 
 type GraphPlotProps = {
   graph: ExerciseSolution["graph"];
@@ -47,9 +48,13 @@ export function GraphPlot({ graph }: GraphPlotProps) {
       <div className="graph-heading">
         <div>
           <span className="mini-label">REPRESENTACIÓN GRÁFICA</span>
-          <figcaption>{graph.description || `Gráfica respecto a ${graph.variable || "x"}`}</figcaption>
+          <figcaption>
+            <MathContent text={graph.description || `Gráfica respecto a $${graph.variable || "x"}$`} />
+          </figcaption>
         </div>
-        <span className="graph-variable">{graph.variable || "x"}</span>
+        <span className="graph-variable">
+          <MathContent text={`\\(${graph.variable || "x"}\\)`} />
+        </span>
       </div>
       <div className="graph-scroll">
         <svg

@@ -34,7 +34,7 @@ function MathExpression({ expression, displayMode }: { expression: string; displ
   );
 }
 
-function renderText(text: string, key: string): ReactNode {
+function renderText(text: string, key: string, display: boolean): ReactNode {
   const colon = text.lastIndexOf(":");
   if (colon >= 0) {
     const expressionStart = colon + 1;
@@ -43,7 +43,7 @@ function renderText(text: string, key: string): ReactNode {
       return (
         <span key={key}>
           <span className="math-text">{text.slice(0, expressionStart)}</span>
-          <MathExpression expression={expression} displayMode />
+          <MathExpression expression={expression} displayMode={display} />
         </span>
       );
     }
@@ -61,7 +61,7 @@ function renderText(text: string, key: string): ReactNode {
     return (
       <span key={key}>
         <span className="math-text">{text.slice(0, expressionStart)}</span>
-        <MathExpression expression={text.slice(expressionStart).trim()} displayMode={expressionStart === 0} />
+        <MathExpression expression={text.slice(expressionStart).trim()} displayMode={display} />
       </span>
     );
   }
@@ -72,12 +72,12 @@ function renderText(text: string, key: string): ReactNode {
     return (
       <span key={key}>
         <span className="math-text">{text.slice(0, start)}</span>
-        <MathExpression expression={trimmed} displayMode />
+        <MathExpression expression={trimmed} displayMode={display} />
       </span>
     );
   }
 
-  return <span className="math-text" key={key}>{text}</span>;
+  return <span className="math-text" key={key}>{text.replace(/\r\n?/g, "\n")}</span>;
 }
 
 export function MathContent({ text, display = false }: MathContentProps) {
@@ -92,7 +92,7 @@ export function MathContent({ text, display = false }: MathContentProps) {
   matches.forEach((match, index) => {
     const start = match.index ?? 0;
     if (start > cursor) {
-      content.push(renderText(text.slice(cursor, start), `text-${index}`));
+      content.push(renderText(text.slice(cursor, start), `text-${index}`, display));
     }
 
     content.push(
@@ -106,7 +106,7 @@ export function MathContent({ text, display = false }: MathContentProps) {
   });
 
   if (cursor < text.length) {
-    content.push(renderText(text.slice(cursor), "text-end"));
+    content.push(renderText(text.slice(cursor), "text-end", display));
   }
 
   return content;
