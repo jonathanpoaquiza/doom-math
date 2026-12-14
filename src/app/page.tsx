@@ -8,11 +8,12 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { MathContent } from "@/components/math-content";
 import { GraphPlot } from "@/components/graph-plot";
+import { MathEditor, type MathEditorHandle } from "@/components/math-editor";
 import type { ExerciseSolution } from "@/types/exercise";
 
 type RecentSolution = { id: string; subject: string; title: string; createdAt: string; solution: ExerciseSolution };
 type KeypadCategory = "basic" | "functions" | "calculus" | "symbols";
-type KeypadKey = { label: string; value: string; cursorOffset?: number };
+type KeypadKey = { label: string; value: string };
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const MAX_REQUEST_IMAGE_SIZE = 2 * 1024 * 1024;
 const SUPPORTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -25,30 +26,30 @@ const KEYPAD_CATEGORIES: { id: KeypadCategory; label: string; description: strin
 ];
 const KEYPAD_KEYS: Record<KeypadCategory, KeypadKey[]> = {
   basic: [
-    { label: "7", value: "7" }, { label: "8", value: "8" }, { label: "9", value: "9" }, { label: "÷", value: "/" }, { label: "(", value: "(" }, { label: ")", value: ")" },
-    { label: "4", value: "4" }, { label: "5", value: "5" }, { label: "6", value: "6" }, { label: "×", value: "*" }, { label: "x", value: "x" }, { label: "y", value: "y" },
-    { label: "1", value: "1" }, { label: "2", value: "2" }, { label: "3", value: "3" }, { label: "−", value: "-" }, { label: "x²", value: "^2" }, { label: "xⁿ", value: "^()", cursorOffset: 2 },
-    { label: "0", value: "0" }, { label: ".", value: "." }, { label: "=", value: "=" }, { label: "√", value: "sqrt()", cursorOffset: 5 }, { label: "a/b", value: "()/()", cursorOffset: 2 }, { label: ",", value: ", " },
+    { label: "7", value: "7" }, { label: "8", value: "8" }, { label: "9", value: "9" }, { label: "÷", value: "\\div" }, { label: "(", value: "(" }, { label: ")", value: ")" },
+    { label: "4", value: "4" }, { label: "5", value: "5" }, { label: "6", value: "6" }, { label: "×", value: "\\times" }, { label: "x", value: "x" }, { label: "y", value: "y" },
+    { label: "1", value: "1" }, { label: "2", value: "2" }, { label: "3", value: "3" }, { label: "−", value: "-" }, { label: "x²", value: "^{2}" }, { label: "xⁿ", value: "^{\\placeholder{}}" },
+    { label: "0", value: "0" }, { label: ".", value: "." }, { label: "=", value: "=" }, { label: "√", value: "\\sqrt{\\placeholder{}}" }, { label: "a/b", value: "\\frac{\\placeholder{}}{\\placeholder{}}" }, { label: ",", value: ", " },
   ],
   functions: [
-    { label: "sin", value: "sin()", cursorOffset: 4 }, { label: "cos", value: "cos()", cursorOffset: 4 }, { label: "tan", value: "tan()", cursorOffset: 4 },
-    { label: "arcsin", value: "arcsin()", cursorOffset: 7 }, { label: "arccos", value: "arccos()", cursorOffset: 7 }, { label: "arctan", value: "arctan()", cursorOffset: 7 },
-    { label: "cot", value: "cot()", cursorOffset: 4 }, { label: "sec", value: "sec()", cursorOffset: 4 }, { label: "csc", value: "csc()", cursorOffset: 4 },
-    { label: "sinh", value: "sinh()", cursorOffset: 5 }, { label: "cosh", value: "cosh()", cursorOffset: 5 }, { label: "tanh", value: "tanh()", cursorOffset: 5 },
-    { label: "ln", value: "ln()", cursorOffset: 3 }, { label: "log", value: "log()", cursorOffset: 4 }, { label: "log base", value: "log_{}()", cursorOffset: 5 },
-    { label: "exp", value: "exp()", cursorOffset: 4 }, { label: "abs", value: "abs()", cursorOffset: 4 }, { label: "floor", value: "floor()", cursorOffset: 6 },
-    { label: "ceil", value: "ceil()", cursorOffset: 5 }, { label: "ⁿ√", value: "root(, )", cursorOffset: 5 },
+    { label: "sin", value: "\\sin\\left(\\placeholder{}\\right)" }, { label: "cos", value: "\\cos\\left(\\placeholder{}\\right)" }, { label: "tan", value: "\\tan\\left(\\placeholder{}\\right)" },
+    { label: "arcsin", value: "\\arcsin\\left(\\placeholder{}\\right)" }, { label: "arccos", value: "\\arccos\\left(\\placeholder{}\\right)" }, { label: "arctan", value: "\\arctan\\left(\\placeholder{}\\right)" },
+    { label: "cot", value: "\\cot\\left(\\placeholder{}\\right)" }, { label: "sec", value: "\\sec\\left(\\placeholder{}\\right)" }, { label: "csc", value: "\\csc\\left(\\placeholder{}\\right)" },
+    { label: "sinh", value: "\\sinh\\left(\\placeholder{}\\right)" }, { label: "cosh", value: "\\cosh\\left(\\placeholder{}\\right)" }, { label: "tanh", value: "\\tanh\\left(\\placeholder{}\\right)" },
+    { label: "ln", value: "\\ln\\left(\\placeholder{}\\right)" }, { label: "log", value: "\\log\\left(\\placeholder{}\\right)" }, { label: "log base", value: "\\log_{\\placeholder{}}\\left(\\placeholder{}\\right)" },
+    { label: "exp", value: "e^{\\placeholder{}}" }, { label: "abs", value: "\\left|\\placeholder{}\\right|" }, { label: "floor", value: "\\left\\lfloor\\placeholder{}\\right\\rfloor" },
+    { label: "ceil", value: "\\left\\lceil\\placeholder{}\\right\\rceil" }, { label: "ⁿ√", value: "\\sqrt[\\placeholder{}]{\\placeholder{}}" },
   ],
   calculus: [
-    { label: "d/dx", value: "d/dx()", cursorOffset: 5 }, { label: "d²/dx²", value: "d^2/dx^2()", cursorOffset: 9 },
-    { label: "∂/∂x", value: "∂/∂x()", cursorOffset: 6 }, { label: "∫", value: "∫() dx", cursorOffset: 2 },
-    { label: "∫ límites", value: "∫_{}^{}() dx", cursorOffset: 8 }, { label: "lim", value: "lim_{x→}()", cursorOffset: 7 },
-    { label: "Σ sumatoria", value: "∑_{i=1}^{n}()", cursorOffset: 12 }, { label: "dy/dx", value: "dy/dx", cursorOffset: 5 },
+    { label: "d/dx", value: "\\frac{d}{dx}\\left(\\placeholder{}\\right)" }, { label: "d²/dx²", value: "\\frac{d^2}{dx^2}\\left(\\placeholder{}\\right)" },
+    { label: "∂/∂x", value: "\\frac{\\partial}{\\partial x}\\left(\\placeholder{}\\right)" }, { label: "∫", value: "\\int\\placeholder{}\\,dx" },
+    { label: "∫ límites", value: "\\int_{\\placeholder{}}^{\\placeholder{}}\\placeholder{}\\,dx" }, { label: "lim", value: "\\lim_{x\\to\\placeholder{}}\\placeholder{}" },
+    { label: "Σ sumatoria", value: "\\sum_{i=1}^{n}\\placeholder{}" }, { label: "dy/dx", value: "\\frac{dy}{dx}" },
   ],
   symbols: [
-    { label: "π", value: "π" }, { label: "e", value: "e" }, { label: "∞", value: "∞" }, { label: "θ", value: "θ" },
-    { label: "Δ", value: "Δ" }, { label: "±", value: "±" }, { label: "≤", value: "≤" }, { label: "≥", value: "≥" },
-    { label: "≠", value: "≠" }, { label: "→", value: "→" }, { label: "[ ]", value: "[]", cursorOffset: 1 }, { label: "| |", value: "||", cursorOffset: 1 },
+    { label: "π", value: "\\pi" }, { label: "e", value: "e" }, { label: "∞", value: "\\infty" }, { label: "θ", value: "\\theta" },
+    { label: "Δ", value: "\\Delta" }, { label: "±", value: "\\pm" }, { label: "≤", value: "\\le" }, { label: "≥", value: "\\ge" },
+    { label: "≠", value: "\\ne" }, { label: "→", value: "\\to" }, { label: "[ ]", value: "\\left[\\placeholder{}\\right]" }, { label: "| |", value: "\\left|\\placeholder{}\\right|" },
   ],
 };
 
@@ -113,9 +114,10 @@ export default function Home() {
   const [inputMode, setInputMode] = useState<"image" | "text">("image");
   const [exerciseText, setExerciseText] = useState("");
   const [keypadCategory, setKeypadCategory] = useState<KeypadCategory>("basic");
+  const [mathEditorReady, setMathEditorReady] = useState(false);
   const uploadInput = useRef<HTMLInputElement>(null);
   const cameraInput = useRef<HTMLInputElement>(null);
-  const exerciseInput = useRef<HTMLTextAreaElement>(null);
+  const exerciseInput = useRef<MathEditorHandle>(null);
 
   useEffect(() => () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -145,6 +147,10 @@ export default function Home() {
     if (inputMode === "image" && !image) return;
     if (inputMode === "text" && !exerciseText.trim()) {
       setError("Escribe el ejercicio antes de continuar.");
+      return;
+    }
+    if (inputMode === "text" && exerciseText.length > 4000) {
+      setError("El ejercicio no puede superar los 4000 caracteres.");
       return;
     }
 
@@ -206,37 +212,15 @@ export default function Home() {
   function updateExerciseText(value: string) {
     setExerciseText(value);
     setSolution(null);
-    setError("");
+    setError(value.length > 4000 ? "El ejercicio no puede superar los 4000 caracteres." : "");
   }
 
-  function insertAtCursor(value: string, cursorOffset = value.length) {
-    const input = exerciseInput.current;
-    const start = input?.selectionStart ?? exerciseText.length;
-    const end = input?.selectionEnd ?? exerciseText.length;
-    updateExerciseText(`${exerciseText.slice(0, start)}${value}${exerciseText.slice(end)}`);
-    requestAnimationFrame(() => {
-      input?.focus();
-      input?.setSelectionRange(start + cursorOffset, start + cursorOffset);
-    });
+  function insertAtCursor(value: string) {
+    exerciseInput.current?.insert(value);
   }
 
   function deleteAtCursor() {
-    const input = exerciseInput.current;
-    const start = input?.selectionStart ?? exerciseText.length;
-    const end = input?.selectionEnd ?? exerciseText.length;
-    if (start !== end) {
-      updateExerciseText(`${exerciseText.slice(0, start)}${exerciseText.slice(end)}`);
-      requestAnimationFrame(() => {
-        input?.focus();
-        input?.setSelectionRange(start, start);
-      });
-    } else if (start > 0) {
-      updateExerciseText(`${exerciseText.slice(0, start - 1)}${exerciseText.slice(end)}`);
-      requestAnimationFrame(() => {
-        input?.focus();
-        input?.setSelectionRange(start - 1, start - 1);
-      });
-    }
+    exerciseInput.current?.deleteBackward();
   }
 
   return (
@@ -288,7 +272,6 @@ export default function Home() {
           <section className="content-wrap">
             <div className="page-heading">
               <span className="page-kicker"><Sparkles size={14} /> TU ESPACIO DE ESTUDIO</span>
-              <h1>Las matemáticas, <span className="heading-period">paso a paso.</span></h1>
               <p>Sube una foto o escribe el ejercicio. Te ayudamos a entender cómo resolverlo.</p>
             </div>
             <section className="solver-column" aria-label="Resolver ejercicio">
@@ -299,7 +282,7 @@ export default function Home() {
                   role="tab"
                   aria-selected={inputMode === "image"}
                   aria-controls="exercise-input-panel"
-                  onClick={() => { setInputMode("image"); setSolution(null); setError(""); }}
+                  onClick={() => { setInputMode("image"); setMathEditorReady(false); setSolution(null); setError(""); }}
                 >
                   <Camera size={17} /> Subir una foto
                 </button>
@@ -309,7 +292,7 @@ export default function Home() {
                   role="tab"
                   aria-selected={inputMode === "text"}
                   aria-controls="exercise-input-panel"
-                  onClick={() => { setInputMode("text"); setSolution(null); setError(""); }}
+                  onClick={() => { setInputMode("text"); setMathEditorReady(false); setSolution(null); setError(""); }}
                 >
                   <Calculator size={17} /> Escribir ejercicio
                 </button>
@@ -375,15 +358,11 @@ export default function Home() {
               </div> : (
                 <div className="manual-entry">
                   <label className="manual-input-label" htmlFor="exercise-text">Enunciado matemático</label>
-                  <textarea
+                  <MathEditor
                     ref={exerciseInput}
-                    id="exercise-text"
-                    className="exercise-textarea"
-                    value={exerciseText}
-                    onChange={(event) => updateExerciseText(event.target.value)}
-                    maxLength={4000}
-                    placeholder="Por ejemplo: Resuelve la ecuación 2x + 5 = 13"
-                    rows={4}
+                    initialValue={exerciseText}
+                    onChange={updateExerciseText}
+                    onReady={setMathEditorReady}
                   />
                   <div className="manual-input-meta">
                     <span>Escribe o usa los botones para agregar símbolos.</span>
@@ -409,8 +388,8 @@ export default function Home() {
                     <div className="keypad-toolbar">
                       <span>{KEYPAD_CATEGORIES.find((category) => category.id === keypadCategory)?.description}</span>
                       <div>
-                        <button className="keypad-tool-button" type="button" onClick={deleteAtCursor} aria-label="Borrar carácter"><Delete size={16} />Borrar</button>
-                        <button className="keypad-tool-button" type="button" onClick={() => updateExerciseText("")}>Limpiar</button>
+                        <button className="keypad-tool-button" type="button" onClick={deleteAtCursor} aria-label="Borrar carácter" disabled={!mathEditorReady}><Delete size={16} />Borrar</button>
+                        <button className="keypad-tool-button" type="button" onClick={() => exerciseInput.current?.clear()} disabled={!mathEditorReady}>Limpiar</button>
                       </div>
                     </div>
                     <div className="keypad" id="keypad-panel" role="tabpanel" aria-labelledby={`keypad-tab-${keypadCategory}`}>
@@ -420,7 +399,8 @@ export default function Home() {
                           key={`${key.label}-${key.value}`}
                           type="button"
                           title={`Insertar ${key.value}`}
-                          onClick={() => insertAtCursor(key.value, key.cursorOffset)}
+                          onClick={() => insertAtCursor(key.value)}
+                          disabled={!mathEditorReady}
                         >
                           {key.label}
                         </button>
@@ -432,7 +412,7 @@ export default function Home() {
               </div>
               {error && <div className="error-message" role="alert"><CircleHelp size={17} /><span>{error}</span></div>}
               {((inputMode === "image" && image) || (inputMode === "text" && exerciseText.trim())) && !solution && (
-                <button className="solve-button" onClick={solveExercise} disabled={isLoading}>
+                <button className="solve-button" onClick={solveExercise} disabled={isLoading || (inputMode === "text" && exerciseText.length > 4000)}>
                   {isLoading ? <LoaderCircle className="spin" size={17} /> : <Sparkles size={17} />}
                   {isLoading ? "Analizando tu ejercicio…" : "Resolver ejercicio"}
                   {!isLoading && <ChevronRight size={17} />}

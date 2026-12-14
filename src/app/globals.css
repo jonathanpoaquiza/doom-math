@@ -1,4 +1,5 @@
 @import "katex/dist/katex.min.css";
+@import "mathlive/fonts.css";
 @import "tailwindcss";
 
 :root {
@@ -47,7 +48,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
   padding: 24px 0;
 }
 .brand { display: flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; }
-.brand-logo { width: 80px; height: 80px; flex: 0 0 80px; border-radius: 50%; object-fit: contain; }
+.brand-logo { width: 100px; height: 100px; flex: 0 0 100px; border-radius: 50%; object-fit: contain; }
 .brand-name { font-size: 21px; font-weight: 780; letter-spacing: -1px; }
 .brand-name span { color: #6a9c46; }
 .history-toggle {
@@ -267,11 +268,18 @@ button:focus-visible, a:focus-visible { outline: 2px solid #628147; outline-offs
 .exercise-textarea { display: block; width: 100%; min-height: 112px; resize: vertical; padding: 14px; border: 1px solid #dce5d9; border-radius: 8px; background: #fff; color: #263a2d; font: inherit; font-size: 14px; line-height: 1.65; outline: none; transition: border-color 150ms ease, box-shadow 150ms ease; }
 .exercise-textarea::placeholder { color: #a0aaa1; }
 .exercise-textarea:focus { border-color: #86a779; box-shadow: 0 0 0 3px rgba(112, 150, 94, .13); }
+.math-editor-frame { position: relative; min-height: 112px; }
+.math-editor-field { display: block; width: 100%; min-height: 112px; padding: 14px; border: 1px solid #dce5d9; border-radius: 8px; background: #fff; color: #263a2d; font-size: 1.35rem; --hue: 104; --primary: #62864e; --caret-color: #527b43; --selection-background-color: #e4efd9; --selection-color: #263a2d; }
+.math-editor-field:focus-within { border-color: #86a779; box-shadow: 0 0 0 3px rgba(112, 150, 94, .13); outline: none; }
+.math-editor-field::part(virtual-keyboard-toggle), .math-editor-field::part(menu-toggle) { display: none; }
+.math-editor-loading { position: absolute; top: 14px; left: 15px; margin: 0; color: #9aa59a; font-size: 13px; pointer-events: none; }
+.math-editor-error { margin: 8px 0 0; color: #a44c3f; font-size: 12px; }
 .manual-input-meta { display: flex; justify-content: space-between; gap: 12px; margin: 8px 1px 14px; color: #929b93; font-size: 10px; }
 .keypad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
 .keypad-key { display: grid; min-height: 42px; place-items: center; border: 1px solid #e0e7dd; border-radius: 7px; background: #fff; color: #425748; cursor: pointer; font-size: 14px; font-weight: 600; transition: border-color 120ms ease, background 120ms ease, transform 120ms ease; }
 .keypad-key:hover { transform: translateY(-1px); border-color: #a9bf9f; background: #f3f8ef; }
 .keypad-key:active { transform: translateY(0); }
+.keypad-key:disabled, .keypad-tool-button:disabled { cursor: wait; opacity: .5; transform: none; }
 .keypad-utility { color: #72816f; }
 .keypad-clear { font-size: 11px; }
 .keypad-panel { margin-top: 16px; padding: 12px; border: 1px solid #e1e8de; border-radius: 9px; background: #f2f5f0; }
