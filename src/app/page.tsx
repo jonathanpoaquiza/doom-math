@@ -33,13 +33,16 @@ const KEYPAD_KEYS: Record<KeypadCategory, KeypadKey[]> = {
   functions: [
     { label: "sin", value: "sin()", cursorOffset: 4 }, { label: "cos", value: "cos()", cursorOffset: 4 }, { label: "tan", value: "tan()", cursorOffset: 4 },
     { label: "arcsin", value: "arcsin()", cursorOffset: 7 }, { label: "arccos", value: "arccos()", cursorOffset: 7 }, { label: "arctan", value: "arctan()", cursorOffset: 7 },
+    { label: "cot", value: "cot()", cursorOffset: 4 }, { label: "sec", value: "sec()", cursorOffset: 4 }, { label: "csc", value: "csc()", cursorOffset: 4 },
+    { label: "sinh", value: "sinh()", cursorOffset: 5 }, { label: "cosh", value: "cosh()", cursorOffset: 5 }, { label: "tanh", value: "tanh()", cursorOffset: 5 },
     { label: "ln", value: "ln()", cursorOffset: 3 }, { label: "log", value: "log()", cursorOffset: 4 }, { label: "log base", value: "log_{}()", cursorOffset: 5 },
     { label: "exp", value: "exp()", cursorOffset: 4 }, { label: "abs", value: "abs()", cursorOffset: 4 }, { label: "floor", value: "floor()", cursorOffset: 6 },
+    { label: "ceil", value: "ceil()", cursorOffset: 5 }, { label: "ⁿ√", value: "root(, )", cursorOffset: 5 },
   ],
   calculus: [
     { label: "d/dx", value: "d/dx()", cursorOffset: 5 }, { label: "d²/dx²", value: "d^2/dx^2()", cursorOffset: 9 },
     { label: "∂/∂x", value: "∂/∂x()", cursorOffset: 6 }, { label: "∫", value: "∫() dx", cursorOffset: 2 },
-    { label: "∫ límites", value: "∫_{}^{}() dx", cursorOffset: 8 }, { label: "lim", value: "lim_{x→ }()", cursorOffset: 7 },
+    { label: "∫ límites", value: "∫_{}^{}() dx", cursorOffset: 8 }, { label: "lim", value: "lim_{x→}()", cursorOffset: 7 },
     { label: "Σ sumatoria", value: "∑_{i=1}^{n}()", cursorOffset: 12 }, { label: "dy/dx", value: "dy/dx", cursorOffset: 5 },
   ],
   symbols: [

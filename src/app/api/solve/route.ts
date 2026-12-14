@@ -41,6 +41,25 @@ const responseSchema = {
         required: ["title", "explanation", "formula", "result"],
       },
     },
+    graph: {
+      type: Type.OBJECT,
+      properties: {
+        should_graph: { type: Type.BOOLEAN },
+        description: { type: Type.STRING },
+        variable: { type: Type.STRING },
+        x_min: { type: Type.NUMBER },
+        x_max: { type: Type.NUMBER },
+        points: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: { x: { type: Type.NUMBER }, y: { type: Type.NUMBER } },
+            required: ["x", "y"],
+          },
+        },
+      },
+      required: ["should_graph", "description", "variable", "x_min", "x_max", "points"],
+    },
     final_answer: { type: Type.STRING },
     verification: { type: Type.STRING },
     confidence: { type: Type.STRING, enum: ["high", "medium", "low"] },
@@ -53,6 +72,7 @@ const responseSchema = {
     "recognized_exercise",
     "given_data",
     "steps",
+    "graph",
     "final_answer",
     "verification",
     "confidence",
@@ -71,30 +91,63 @@ export async function POST(request: Request) {
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_IMAGE_SIZE + 64 * 1024) {
-    return NextResponse.json({ error: "La imagen supera el límite de 8 MB." }, { status: 413 });
+  const isTextRequest = request.headers.get("content-type")?.includes("application/json") ?? false;
+  let image: File | null = null;
+  let exerciseText = "";
+
+  if (isTextRequest) {
+    if (contentLength > 16 * 1024) {
+      return NextResponse.json({ error: "El enunciado supera el límite permitido." }, { status: 413 });
+    }
+
+    let payload: unknown;
+    try {
+      payload = await request.json();
+    } catch {
+      return NextResponse.json({ error: "No se pudo leer el enunciado enviado." }, { status: 400 });
+    }
+    if (typeof payload !== "object" || payload === null || !("exercise" in payload) || typeof payload.exercise !== "string") {
+      return NextResponse.json({ error: "Escribe el enunciado que quieres resolver." }, { status: 400 });
+    }
+    exerciseText = payload.exercise.trim();
+    if (!exerciseText) {
+      return NextResponse.json({ error: "Escribe el enunciado que quieres resolver." }, { status: 400 });
+    }
+    if (exerciseText.length > 4000) {
+      return NextResponse.json({ error: "El enunciado no puede superar los 4000 caracteres." }, { status: 413 });
+    }
+  } else {
+    if (contentLength > MAX_IMAGE_SIZE + 64 * 1024) {
+      return NextResponse.json({ error: "La imagen supera el límite de 8 MB." }, { status: 413 });
+    }
+
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return NextResponse.json({ error: "No se pudo leer el archivo enviado." }, { status: 400 });
+    }
+
+    const formImage = formData.get("image");
+    if (!(formImage instanceof File)) {
+      return NextResponse.json({ error: "Selecciona una imagen para analizar." }, { status: 400 });
+    }
+    if (!ALLOWED_MIME_TYPES.has(formImage.type)) {
+      return NextResponse.json({ error: "Formato no admitido. Usa JPG, PNG o WebP." }, { status: 415 });
+    }
+    if (formImage.size === 0 || formImage.size > MAX_IMAGE_SIZE) {
+      return NextResponse.json({ error: "La imagen debe pesar entre 1 byte y 8 MB." }, { status: 413 });
+    }
+    image = formImage;
   }
 
-  let formData: FormData;
   try {
-    formData = await request.formData();
-  } catch {
-    return NextResponse.json({ error: "No se pudo leer el archivo enviado." }, { status: 400 });
-  }
-
-  const image = formData.get("image");
-  if (!(image instanceof File)) {
-    return NextResponse.json({ error: "Selecciona una imagen para analizar." }, { status: 400 });
-  }
-  if (!ALLOWED_MIME_TYPES.has(image.type)) {
-    return NextResponse.json({ error: "Formato no admitido. Usa JPG, PNG o WebP." }, { status: 415 });
-  }
-  if (image.size === 0 || image.size > MAX_IMAGE_SIZE) {
-    return NextResponse.json({ error: "La imagen debe pesar entre 1 byte y 8 MB." }, { status: 413 });
-  }
-
-  try {
-    const imageBase64 = Buffer.from(await image.arrayBuffer()).toString("base64");
+    const parts = image
+      ? [
+          { text: SOLVER_INSTRUCTIONS },
+          { inlineData: { mimeType: image.type, data: Buffer.from(await image.arrayBuffer()).toString("base64") } },
+        ]
+      : [{ text: `${SOLVER_INSTRUCTIONS}\n\nEnunciado del estudiante:\n${exerciseText}` }];
     const ai = new GoogleGenAI({
       apiKey,
       httpOptions: {
@@ -110,10 +163,7 @@ export async function POST(request: Request) {
       contents: [
         {
           role: "user",
-          parts: [
-            { text: SOLVER_INSTRUCTIONS },
-            { inlineData: { mimeType: image.type, data: imageBase64 } },
-          ],
+          parts,
         },
       ],
       config: {
@@ -130,10 +180,10 @@ export async function POST(request: Request) {
     const response = await ai.models.generateContent(requestOptions);
 
     if (!response.text) {
-      return NextResponse.json({ error: "No se pudo leer la solución. Prueba con otra foto." }, { status: 502 });
+      return NextResponse.json({ error: "No se pudo leer la solución. Prueba con otra foto o revisa el enunciado." }, { status: 502 });
     }
     if (response.candidates?.[0]?.finishReason === "MAX_TOKENS") {
-      return NextResponse.json({ error: "La explicación excedió el límite de respuesta. Inténtalo de nuevo con una foto más clara o un ejercicio más enfocado." }, { status: 502 });
+      return NextResponse.json({ error: "La explicación excedió el límite de respuesta. Inténtalo de nuevo con un enunciado más específico o una foto más clara." }, { status: 502 });
     }
 
     let parsed: unknown;

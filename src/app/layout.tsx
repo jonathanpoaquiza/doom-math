@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "DooMath",
-  description: "Sube una foto y aprende a resolver ejercicios paso a paso con DooMath.",
+  description: "Sube una foto o escribe un ejercicio y aprende a resolverlo paso a paso con DooMath.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
